@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Venue Intelligence</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18",
+        "react-dom/client": "https://esm.sh/react-dom@18/client"
+      }
+    }
+  </script>
+  <!-- Use babel standalone to transpile the JSX in browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0d0d1a;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Note: We fetch and compile the JSX manually since babel script type="text/babel" data-type="module" has issues resolving local relative module paths in some environments. -->
+  <script type="module">
+    import React from "react";
+    import * as ReactDOMClient from "react-dom/client";
+    
+    // We can define React in window for babel transformed code
+    window.React = React;
+    
+    async function init() {
+      try {
+        const res = await fetch('./App.jsx');
+        const text = await res.text();
+        
+        // Transform the component via Babel
+        const transpiled = Babel.transform(text, { 
+          presets: ['react'],
+          // We can't transform imports on the fly easily with babel-standalone, so we strip imports and replace them with destructuring from window
+          // But actually Babel.transform preserves the imports if we just use preset 'react', which works perfectly with the importmap!
+        }).code;
+        
+        const script = document.createElement('script');
+        script.type = 'module';
+        // The transpiled code will use import statements because we did not bundle them, which is exactly what we want with importmap.
+        script.innerHTML = transpiled;
+        document.body.appendChild(script);
+      } catch(err) {
+        console.error("Error loading app", err);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
